@@ -1,92 +1,53 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import ReactDOM from "react-dom/client";
 import "./Home.css"; // Link to your CSS file
+import Login from "./Login"; // Import the Login component
 import CoffeLoader from "../components/CoffeLoader"; // Import the loader component
-import { useEffect } from "react";
+import { fetchMenuItems } from "../api/api"; // Your API call
+import { BrowserRouter, Routes, Route } from "react-router-dom"; // Import useNavigate for navigation
+import { Link } from "react-router-dom";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <BrowserRouter>
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+    </Routes>
+  </BrowserRouter>
+);
 
 export default function Home() {
-  const [email, setEmail] = useState("");
-//   const [currentSlide, setCurrentSlide] = useState(0);\
-    const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [orderList, setOrderList] = useState([]);
+  const [hotProducts, setHotProducts] = useState([]);
+  const [coldProducts, setColdProducts] = useState([]);
+  const [dessertProducts, setDessertProducts] = useState([]);
 
-  const coffeeProducts = [
-    {
-      name: "Lungo Coffee",
-      price: "Rs. 199",
-      description: "Espresso + water",
-      image: "/images/lungo.jpg",
-    },
-    {
-      name: "Dalgona Coffee",
-      price: "Rs. 159",
-      description: "Whipped frothy drink",
-      image: "/images/dalgona.jpg",
-    },
-    {
-      name: "Iced Coffee",
-      price: "Rs. 145",
-      description: "Chilled classic brew",
-      image: "/images/iced.jpg",
-    },
-    {
-      name: "Filter Coffee",
-      price: "Rs. 59",
-      description: "Traditional filter brew",
-      image: "/images/filter.jpg",
-    },
-  ];
+  useEffect(() => {
+    async function loadMenu() {
+      const data = await fetchMenuItems();
+      const Hot = data.filter((item) => item.hot_or_cold === "hot");
+      const Cold = data.filter((item) => item.hot_or_cold === "cold");
+      const Snacks = data.filter(
+        (item) => item.type === "snacks" || item.type === "dessert"
+      );
+      setHotProducts(Hot);
+      setColdProducts(Cold);
+      setDessertProducts(Snacks);
+    }
+    loadMenu();
+  }, []);
 
-  const dessertProducts = [
-    {
-      name: "Chocolate Tiramisu",
-      price: "Rs. 250",
-      description: "Coffee dessert",
-      image: "/images/tiramisu.jpg",
-    },
-    {
-      name: "Churros",
-      price: "Rs. 170",
-      description: "Fried pastry with dip",
-      image: "/images/churros.jpg",
-    },
-    {
-      name: "Lamingtons",
-      price: "Rs. 290",
-      description: "Sponge & chocolate",
-      image: "/images/lamingtons.jpg",
-    },
-  ];
+  useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 3000); // Simulate loading for 3 seconds
+    return () => clearTimeout(timer); // Cleanup the timer on component unmount
+  }, []);
 
-  const testimonials = [
-    {
-      name: "Jane Adams",
-      role: "Regular Customer",
-      image: "/images/user1.png",
-      rating: 5,
-      comment: "Consistently great coffee and service!",
-    },
-    {
-      name: "Sam Williams",
-      role: "Entrepreneur",
-      image: "/images/user2.png",
-      rating: 5,
-      comment: "My go-to coffee place. Love it!",
-    },
-    {
-      name: "Angela Gonzales",
-      role: "Coffee Enthusiast",
-      image: "/images/user3.png",
-      rating: 5,
-      comment: "Fantastic quality and fast service.",
-    },
-  ];
+  const handleAddToOrder = (item) => {
+    setOrderList((prevList) => [...prevList, item]);
+  };
 
-    useEffect(() => {
-        const timer = setTimeout(() => setLoading(false), 3000); // Simulate loading for 3 seconds
-        return () => clearTimeout(timer); // Cleanup the timer on component unmount
-    },[]);
-
-
-    if (loading) return <CoffeLoader />; // Show loader while loading
+  if (loading) return <CoffeLoader />; // Show loader while loading
 
   return (
     <div className="home-container">
@@ -95,14 +56,14 @@ export default function Home() {
         <div className="navbar">
           <div className="logo">CoffeeHouse </div>
           <nav>
-            <a href="#">Shop</a>
+            <a href="#">Menu</a>
             <a href="#">About</a>
+            <Link to="/login">Login</Link>
             <a href="#">Login</a>
           </nav>
         </div>
         <div className="hero-text">
           <h1>We serve the richest coffee in the city!</h1>
-          <button>Order Now</button>
         </div>
       </header>
 
@@ -110,75 +71,85 @@ export default function Home() {
       <section className="icons">
         <div className="icon">☕ Hot Coffee</div>
         <div className="icon">🧊 Cold Drinks</div>
-        <div className="icon">🍵 Cup Coffee</div>
+        <div className="icon">🍵 Tea Cup</div>
         <div className="icon">🍰 Desserts</div>
       </section>
 
-      {/* Coffee Section */}
+      {/* Hot Coffee Section */}
       <section className="section">
-        <h2>Our Special Coffee</h2>
+        <h2>Hot Coffee</h2>
         <div className="product-list">
-          {coffeeProducts.map((item, i) => (
+          {hotProducts.map((item, i) => (
             <div className="product-card" key={i}>
               <img src={item.image} alt={item.name} />
               <h3>{item.name}</h3>
-              <p>{item.description}</p>
+              <p>
+                <strong>Size:</strong> {item.size} <br />
+                <strong>Type:</strong> {capitalize(item.type)} <br />
+                <strong>Temperature:</strong> {capitalize(item.hot_or_cold)}{" "}
+                <br />
+                <strong>Price:</strong> ${item.price}
+              </p>
               <div className="product-footer">
-                <span>{item.price}</span>
-                <button>Add</button>
+                <button onClick={() => handleAddToOrder(item)}>Add</button>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Dessert Section */}
+      {/* Cold Drinks Section */}
       <section className="section">
-        <h2>Our Special Desserts</h2>
+        <h2>Cold Drinks</h2>
+        <div className="product-list">
+          {coldProducts.map((item, i) => (
+            <div className="product-card" key={i}>
+              <img src={item.image} alt={item.name} />
+              <h3>{item.name}</h3>
+              <p>
+                <strong>Size:</strong> {item.size} <br />
+                <strong>Type:</strong> {capitalize(item.type)} <br />
+                <strong>Temperature:</strong> {capitalize(item.hot_or_cold)}{" "}
+                <br />
+                <strong>Price:</strong> ${item.price}
+              </p>
+              <div className="product-footer">
+                <button onClick={() => handleAddToOrder(item)}>Add</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Snacks Section */}
+      <section className="section">
+        <h2>Snacks</h2>
         <div className="product-list">
           {dessertProducts.map((item, i) => (
             <div className="product-card" key={i}>
               <img src={item.image} alt={item.name} />
               <h3>{item.name}</h3>
-              <p>{item.description}</p>
+              <p>
+                <strong>Size:</strong> {item.size} <br />
+                <strong>Type:</strong> {capitalize(item.type)} <br />
+                <strong>Temperature:</strong> {capitalize(item.hot_or_cold)}{" "}
+                <br />
+                <strong>Price:</strong> ${item.price}
+              </p>
               <div className="product-footer">
-                <span>{item.price}</span>
-                <button>Add</button>
+                <button onClick={() => handleAddToOrder(item)}>Add</button>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="section testimonials">
-        <h2>Our Happy Customers</h2>
-        <div className="testimonial-list">
-          {testimonials.map((t, i) => (
-            <div className="testimonial-card" key={i}>
-              <img src={t.image} alt={t.name} />
-              <h4>{t.name}</h4>
-              <p className="role">{t.role}</p>
-              <p className="comment">"{t.comment}"</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Newsletter */}
-      <section className="newsletter">
-        <h2>Join and get 15% Off</h2>
-        <p>Subscribe to our newsletter for discounts and updates.</p>
-        <div className="subscribe">
-          <input
-            type="email"
-            value={email}
-            placeholder="Enter your email"
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <button>Subscribe</button>
-        </div>
-      </section>
+      {/* Order Now Button */}
+      <div style={{ textAlign: "center", margin: "40px" }}>
+        <button className="order-now-button">
+          Order Now ({orderList.length})
+        </button>
+      </div>
 
       {/* Footer */}
       <footer className="footer">
@@ -221,4 +192,10 @@ export default function Home() {
       </footer>
     </div>
   );
+}
+
+// Helper function to capitalize text
+function capitalize(str) {
+  if (!str) return "";
+  return str.charAt(0).toUpperCase() + str.slice(1);
 }
