@@ -1,12 +1,14 @@
 import React from "react";
 import "./Login.css";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 export default function Login() {
   const navigate = useNavigate();
 
   const handleLogin = (e) => {
     e.preventDefault();
+    toast.success("Login successful!"); // 
     navigate("/manage"); // After login, go to /manage page
   };
 

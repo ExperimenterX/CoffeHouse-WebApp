@@ -5,11 +5,12 @@ import {
   addBarista,
   deleteBarista,
     fetchInventory,
-
-
-} from "../api/api";
+    placeRefillOrder,
+} 
+from "../api/api";
 import "./Manage.css";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 export default function Manage() {
   const [managers, setManagers] = useState([]);
@@ -53,6 +54,42 @@ export default function Manage() {
     }
   };
 
+
+  const handleRefillSubmit = async (itemName) => {
+    const quantity = parseInt(refillData[itemName], 10);
+
+    if (isNaN(quantity) || quantity <= 0) {
+      toast.error("Please enter a valid quantity.");
+      return;
+    }
+
+    const payload = {
+      manager_ssn: activeManagerSSN,
+      item_name: itemName,
+      quantity,
+    };
+
+    try {
+      const result = await placeRefillOrder(payload); // use result for feedback/logs
+      console.log(`Refill success:`, result); // optional
+
+      toast.success(`Refill placed for ${itemName} (Qty: ${quantity})`);
+      setRefillData((prev) => ({ ...prev, [itemName]: "" }));
+      await loadInventory(); // update stock shown in UI
+    } catch (err) {
+      const message =
+        err.response?.statusText ||
+        err.message ||
+        "Unknown error occurred during refill.";
+      toast.error(`Error refilling ${itemName}: ${message}`);
+      console.error("Refill error:", err);
+    }
+  };
+
+
+
+
+
   const loadBaristas = async () => {
     try {
       const data = await fetchBaristas();
@@ -94,6 +131,7 @@ export default function Manage() {
     try {
       await addBarista(newBarista);
       await loadBaristas();
+      toast.success("Barista added successfully!");
       setNewBarista({
         ssn: "",
         name: "",
@@ -105,7 +143,9 @@ export default function Manage() {
         end_time: "",
         days_working: [],
       });
+
     } catch (err) {
+      toast.error("Failed to add barista. Please check the details. "+err.message);
       console.error("Error adding barista:", err);
     }
   };
@@ -114,7 +154,9 @@ export default function Manage() {
     try {
       await deleteBarista(ssn);
       await loadBaristas();
+      toast.success("Barista deleted successfully!");
     } catch (err) {
+      toast.error("Failed to delete barista. Please try again."+err.message);
       console.error("Error deleting barista:", err);
     }
   };
@@ -296,6 +338,8 @@ export default function Manage() {
           <thead>
             <tr>
               <th>Inventory Name</th>
+              <th>Price per Unit</th>
+              <th>Remaning Stock</th>
               <th>Quantity</th>
               <th>Actions</th>
             </tr>
@@ -303,7 +347,9 @@ export default function Manage() {
           <tbody>
             {inventory.map((item) => (
               <tr key={item.name}>
-                <td>{item.unit}</td>
+                <td>{item.name}</td>
+                <td>{item.price}</td>
+                <td>{item.stock_quantity}</td>
                 <td>
                   <input
                     type="number"
@@ -317,8 +363,9 @@ export default function Manage() {
                 </td>
                 <td>
                   <button
-                    onClick={() => handleRefillChange(item.name)}
+                    onClick={() => handleRefillSubmit(item.name)} // ✅ CORRECT
                     className="refil-btn"
+                    disabled={!refillData[item.quantity]} // Optional: disables button if empty
                   >
                     Place Refil
                   </button>

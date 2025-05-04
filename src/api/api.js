@@ -55,6 +55,7 @@ export async function fetchOrders() {
 
 export async function placeRefillOrder(order) {
     try {
+        console.log("Placing refill order:", order); // Debugging line
         const response = await fetch(`${BASE_URL}/refilupdate`, {
             method: "POST",
             headers: {
@@ -63,7 +64,8 @@ export async function placeRefillOrder(order) {
             body: JSON.stringify(order),
         });
         if (!response.ok) {
-            throw new Error("Failed to place refill order");
+          const errorData = await response.json(); // Try to extract error
+          throw new Error(`Failed to place refill order: ${errorData.message || "Unknown error"}`);
         }
         return await response.json();
     } catch (error) {
@@ -179,3 +181,25 @@ export async function fetchInventory() {
         return []; // Rethrow the error to be handled by the caller
     }
 }
+
+export async function placeOrder(order) {
+    try {
+        console.log("Placing order:", order); // Debugging line
+        const response = await fetch(`${BASE_URL}/orders`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(order),
+        });
+        if (!response.ok) {
+            const errorData = await response.json(); // Try to extract error
+            throw new Error(`Failed to place order: ${errorData.message || "Unknown error"}`);
+        }
+        return await response.json();
+    } catch (error) {
+        console.error("Error placing order:", error);
+        throw error; // Rethrow the error to be handled by the caller
+    }
+}
+
