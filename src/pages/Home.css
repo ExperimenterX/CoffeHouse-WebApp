@@ -12,6 +12,40 @@ body, html {
   overflow-x: hidden;
 }
 
+.product-footer button {
+  padding: 4px 8px;
+  font-size: 1rem;
+}
+
+.qty-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fact-icon {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  background-color: rgb(247, 239, 239);
+  margin-left:120px}
+
+.fact-popup {
+  position: absolute;
+  top: 110%;
+  left: 0;
+  background: #fff4dc;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  width: 250px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  z-index: 2;
+}
+
+
+
 /* Navbar */
 .navbar {
   display: flex;
@@ -153,7 +187,7 @@ body, html {
   align-items: center;
 }
 
-.product-footer button {
+{{/* .product-footer button {
   background-color: #a14a3a;
   color: white;
   border: none;
@@ -161,7 +195,7 @@ body, html {
   padding: 6px 12px;
   cursor: pointer;
   transition: background 0.3s ease;
-}
+} */}}
 
 .product-footer button:hover {
   background-color: #8e3c2e;

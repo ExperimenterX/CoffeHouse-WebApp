@@ -4,6 +4,9 @@ import {
   fetchBaristas,
   addBarista,
   deleteBarista,
+    fetchInventory,
+
+
 } from "../api/api";
 import "./Manage.css";
 import { useNavigate } from "react-router-dom";
@@ -14,17 +17,32 @@ export default function Manage() {
   const [newBarista, setNewBarista] = useState({
     ssn: "",
     name: "",
-    age: "",
-    experience: "",
+    email: "",
+    salary: "",
     start_time: "",
     end_time: "",
+    days_working: [],
   });
+  const [inventory, setInventory] = useState([]);
+  const [refillData, setRefillData] = useState({});
 
-  const navigate= useNavigate();
+  const navigate = useNavigate();
   useEffect(() => {
     loadManagers();
     loadBaristas();
+    loadInventory();
   }, []);
+
+  const activeManagerSSN = "123-45-6789"; // Alice's SSN
+
+  const loadInventory = async () => {
+    try {
+      const data = await fetchInventory();
+      setInventory(data);
+    } catch (err) {
+      console.error("Failed to fetch inventory", err);
+    }
+  };
 
   const loadManagers = async () => {
     try {
@@ -44,12 +62,31 @@ export default function Manage() {
     }
   };
 
-  const handleBaristaChange = (e) => {
-    const { name, value } = e.target;
-    setNewBarista((prev) => ({
+  const handleRefillChange = (name, value) => {
+    setRefillData((prev) => ({
       ...prev,
       [name]: value,
     }));
+  };
+
+  const handleBaristaChange = (e) => {
+    const { name, value, checked } = e.target;
+
+    if (name == "days_working") {
+      setNewBarista((prev) => {
+        const updateDays = new Set(prev.days_working);
+        checked ? updateDays.add(value) : updateDays.delete(value);
+        return {
+          ...prev,
+          days_working: Array.from(updateDays),
+        };
+      });
+    } else {
+      setNewBarista((prev) => ({
+        ...prev,
+        [name]: value,
+      }));
+    }
   };
 
   const handleAddBarista = async (e) => {
@@ -61,9 +98,12 @@ export default function Manage() {
         ssn: "",
         name: "",
         age: "",
+        email: "",
+        salary: "",
         experience: "",
         start_time: "",
         end_time: "",
+        days_working: [],
       });
     } catch (err) {
       console.error("Error adding barista:", err);
@@ -82,7 +122,9 @@ export default function Manage() {
   return (
     <div className="manage-container">
       <header className="navbar">
-        <span onClick={()=>navigate("/")} style={{cursor:"pointer"}}>CoffeeHouse</span>
+        <span onClick={() => navigate("/")} style={{ cursor: "pointer" }}>
+          CoffeeHouse
+        </span>
       </header>
 
       <main className="content">
@@ -103,7 +145,23 @@ export default function Manage() {
           <tbody>
             {managers.map((manager) => (
               <tr key={manager.ssn}>
-                <td>{manager.name}</td>
+                <td
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
+                  {manager.name}
+                  {manager.ssn === activeManagerSSN && (
+                    <span
+                      style={{
+                        width: "10px",
+                        height: "10px",
+                        backgroundColor: "green",
+                        borderRadius: "50%",
+                        display: "inline-block",
+                      }}
+                      title="Active Manager"
+                    ></span>
+                  )}
+                </td>
                 <td>{manager.ownership}</td>
               </tr>
             ))}
@@ -117,8 +175,9 @@ export default function Manage() {
             <tr>
               <th>Name</th>
               <th>SSN</th>
-              <th>Age</th>
-              <th>Experience (months)</th>
+              <th>Email</th>
+              <th>Salary</th>
+              <th>Days Working</th>
               <th>Start Time</th>
               <th>End Time</th>
               <th>Actions</th>
@@ -129,8 +188,13 @@ export default function Manage() {
               <tr key={barista.ssn}>
                 <td>{barista.name}</td>
                 <td>{barista.ssn}</td>
-                <td>{barista.age}</td>
-                <td>{barista.experience}</td>
+                <td>{barista.email}</td>
+                <td>{barista.salary}</td>
+                <td>
+                  {Array.isArray(barista.days_working)
+                    ? barista.days_working.join(", ")
+                    : "N/A"}
+                </td>
                 <td>{barista.start_time}</td>
                 <td>{barista.end_time}</td>
                 <td>
@@ -145,6 +209,8 @@ export default function Manage() {
             ))}
           </tbody>
         </table>
+
+        <br />
 
         {/* Add Barista Form */}
         <form onSubmit={handleAddBarista} className="add-form">
@@ -166,18 +232,18 @@ export default function Manage() {
             required
           />
           <input
-            type="number"
-            name="age"
-            placeholder="Age"
-            value={newBarista.age}
+            type="email"
+            name="email"
+            placeholder="Email"
+            value={newBarista.email}
             onChange={handleBaristaChange}
             required
           />
           <input
             type="number"
-            name="experience"
-            placeholder="Experience (months)"
-            value={newBarista.experience}
+            name="salary"
+            placeholder="Annual Salary"
+            value={newBarista.salary}
             onChange={handleBaristaChange}
             required
           />
@@ -195,10 +261,72 @@ export default function Manage() {
             onChange={handleBaristaChange}
             required
           />
+          <div className="day-checkboxes">
+            <legend>Days Working</legend>
+            <div className="checkbox-container">
+              {[
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday",
+                "Saturday",
+                "Sunday",
+              ].map((day) => (
+                <label key={day} className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="days_working"
+                    value={day}
+                    checked={newBarista.days_working.includes(day)}
+                    onChange={handleBaristaChange}
+                  />
+                  <span>{day}</span>
+                </label>
+              ))}
+            </div>
+          </div>
           <button type="submit" className="add-btn">
             Add Barista
           </button>
         </form>
+
+        <h1 style={{ marginTop: "40px" }}>Inventory Restock</h1>
+        <table className="centered-table">
+          <thead>
+            <tr>
+              <th>Inventory Name</th>
+              <th>Quantity</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {inventory.map((item) => (
+              <tr key={item.name}>
+                <td>{item.unit}</td>
+                <td>
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder={`Qty (${item.unit})`}
+                    value={refillData[item.name] || ""}
+                    onChange={(e) =>
+                      handleRefillChange(item.name, e.target.value)
+                    }
+                  />
+                </td>
+                <td>
+                  <button
+                    onClick={() => handleRefillChange(item.name)}
+                    className="refil-btn"
+                  >
+                    Place Refil
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </main>
     </div>
   );

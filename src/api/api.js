@@ -55,7 +55,7 @@ export async function fetchOrders() {
 
 export async function placeRefillOrder(order) {
     try {
-        const response = await fetch(`${BASE_URL}/orders`, {
+        const response = await fetch(`${BASE_URL}/refilupdate`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -74,6 +74,7 @@ export async function placeRefillOrder(order) {
 
 export async function addBarista(barista) {
     try {
+        console.log("Adding barista:", barista); // Debugging line
         const response = await fetch(`${BASE_URL}/baristas`, {
             method: "POST",
             headers: {
@@ -122,5 +123,59 @@ export async function deleteBarista(baristaId) {
     } catch (error) {
         console.error("Error deleting barista:", error);
         throw error; // Rethrow the error to be handled by the caller
+    }
+}
+
+export async function callOpenAILLM(prompt) {
+  try {
+    const API_KEY = import.meta.env.VITE_OPENAI_API_KEY;
+
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4",
+        messages: [
+          {
+            role: "system",
+            content:
+              "Tell me an interesting fact, how it's made, and the health benefits of the given coffee.",
+          },
+          { role: "user", content: prompt },
+        ],
+        max_tokens: 300,
+        temperature: 0.7,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to fetch OpenAI response");
+    }
+
+    const data = await response.json();
+    const content = data.choices[0]?.message?.content || "No response.";
+    
+    return { text: content };
+
+  } catch (error) {
+    console.error("Error calling OpenAI API:", error);
+    return { text: "Sorry, couldn't load fact right now." };
+  }
+}
+
+
+export async function fetchInventory() {
+    try {
+        const response = await fetch(`${BASE_URL}/inventory`);
+        if (!response.ok) {
+            throw new Error("Failed to fetch inventory");
+        }
+        return await response.json();
+    } catch (error) {
+        console.error("Error fetching inventory:", error);
+        return []; // Rethrow the error to be handled by the caller
     }
 }
