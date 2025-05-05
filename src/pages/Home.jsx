@@ -1,224 +1,291 @@
-import React, { useState } from "react";
-import "./Home.css"; // Link to your CSS file
-import CoffeLoader from "../components/CoffeLoader"; // Import the loader component
-import { useEffect } from "react";
+import React, { useState, useEffect } from "react";
+import ReactDOM from "react-dom/client";
+import "./Home.css";
+import Login from "./Login";
+import CoffeLoader from "../components/CoffeLoader";
+import OrderSummaryModal from "../components/OrderSummaryModal";
+import { fetchMenuItems, callOpenAILLM, placeOrder,fetchBaristas } from "../api/api";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { toast } from "react-toastify";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <BrowserRouter>
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+    </Routes>
+  </BrowserRouter>
+);
 
 export default function Home() {
-  const [email, setEmail] = useState("");
-//   const [currentSlide, setCurrentSlide] = useState(0);\
-    const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [menuItems, setMenuItems] = useState([]);
+  const [quantities, setQuantities] = useState({});
+  const [facts, setFacts] = useState({});
+  const [activeFactItem, setActiveFactItem] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  // const [baristas, setBaristas] = useState([]);
+  const [currentBarista, setCurrentBarista] = useState(null);
 
-  const coffeeProducts = [
-    {
-      name: "Lungo Coffee",
-      price: "Rs. 199",
-      description: "Espresso + water",
-      image: "/images/lungo.jpg",
-    },
-    {
-      name: "Dalgona Coffee",
-      price: "Rs. 159",
-      description: "Whipped frothy drink",
-      image: "/images/dalgona.jpg",
-    },
-    {
-      name: "Iced Coffee",
-      price: "Rs. 145",
-      description: "Chilled classic brew",
-      image: "/images/iced.jpg",
-    },
-    {
-      name: "Filter Coffee",
-      price: "Rs. 59",
-      description: "Traditional filter brew",
-      image: "/images/filter.jpg",
-    },
-  ];
+  useEffect(() => {
+    async function loadBaristas() {
+      try {
+        const data = await fetchBaristas(); // assume already returns JSON
+        const now = new Date();
+        const currentDay = now.toLocaleDateString("en-US", { weekday: "long" });
 
-  const dessertProducts = [
-    {
-      name: "Chocolate Tiramisu",
-      price: "Rs. 250",
-      description: "Coffee dessert",
-      image: "/images/tiramisu.jpg",
-    },
-    {
-      name: "Churros",
-      price: "Rs. 170",
-      description: "Fried pastry with dip",
-      image: "/images/churros.jpg",
-    },
-    {
-      name: "Lamingtons",
-      price: "Rs. 290",
-      description: "Sponge & chocolate",
-      image: "/images/lamingtons.jpg",
-    },
-  ];
+        const currentTime = now.toTimeString().slice(0, 5); // "HH:MM"
+        const found = data.find((barista) => {
+          if (!barista.days_working?.includes(currentDay)) return false;
 
-  const testimonials = [
-    {
-      name: "Jane Adams",
-      role: "Regular Customer",
-      image: "/images/user1.png",
-      rating: 5,
-      comment: "Consistently great coffee and service!",
-    },
-    {
-      name: "Sam Williams",
-      role: "Entrepreneur",
-      image: "/images/user2.png",
-      rating: 5,
-      comment: "My go-to coffee place. Love it!",
-    },
-    {
-      name: "Angela Gonzales",
-      role: "Coffee Enthusiast",
-      image: "/images/user3.png",
-      rating: 5,
-      comment: "Fantastic quality and fast service.",
-    },
-  ];
+          return (
+            barista.start_time <= currentTime && barista.end_time >= currentTime
+          );
+        });
 
-    useEffect(() => {
-        const timer = setTimeout(() => setLoading(false), 3000); // Simulate loading for 3 seconds
-        return () => clearTimeout(timer); // Cleanup the timer on component unmount
-    },[]);
+        setCurrentBarista(
+          found || {
+            ssn: "987-65-4321",
+            name: "Bob Barista",
+            email: "bob@coffe.com",
+          }
+        );
+      } catch (e) {
+        console.error("Failed to load baristas", e);
+      }
+    }
 
 
-    if (loading) return <CoffeLoader />; // Show loader while loading
+    loadBaristas();
+  }, []);
+
+
+  useEffect(() => {
+    async function loadMenu() {
+      const data = await fetchMenuItems();
+      setMenuItems(data);
+    }
+    loadMenu();
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest(".fact-popup") && !e.target.closest(".fact-icon")) {
+        setActiveFactItem(null);
+      }
+    };
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, []);
+
+  const handleQuantityChange = (itemName, delta) => {
+    setQuantities((prev) => ({
+      ...prev,
+      [itemName]: Math.max(0, (prev[itemName] || 0) + delta),
+    }));
+  };
+
+  const handleFetchFact = async (itemName) => {
+    if (facts[itemName]) {
+      setActiveFactItem(itemName === activeFactItem ? null : itemName);
+      return;
+    }
+
+    try {
+      const result = await callOpenAILLM(itemName); // already returns { text }
+
+      setFacts((prev) => ({
+        ...prev,
+        [itemName]: result, // directly use result without parsing
+      }));
+      setActiveFactItem(itemName);
+    } catch (err) {
+      console.error("Failed to fetch fact:", err);
+    }
+  };
+
+
+  const categorizedItems = {
+    hot: [],
+    cold: [],
+    snack: [],
+  };
+
+  menuItems.forEach((item) => {
+    if (item.hot_or_cold === "hot") categorizedItems.hot.push(item);
+    else if (item.hot_or_cold === "cold") categorizedItems.cold.push(item);
+    if (item.type === "snack" || item.type === "dessert")
+      categorizedItems.snack.push(item);
+  });
+
+  if (loading) return <CoffeLoader />;
+
+  const renderItems = (items) =>
+    items.map((item, i) => (
+      <div className="product-card no-image" key={i}>
+        <h3>{item.name}</h3>
+        <p>
+          <strong>Size:</strong> {item.size} <br />
+          <strong>Type:</strong> {capitalize(item.type)} <br />
+          <strong>Temperature:</strong> {capitalize(item.hot_or_cold)} <br />
+          <strong>Price:</strong> ${item.price}
+        </p>
+        <div className="product-footer" style={{ position: "relative" }}>
+          <div className="qty-controls">
+            <button onClick={() => handleQuantityChange(item.name, -1)}>
+              -
+            </button>
+            <span>{quantities[item.name] || 0}</span>
+            <button onClick={() => handleQuantityChange(item.name, 1)}>
+              +
+            </button>
+
+            <button
+              className="fact-icon"
+              title="Interesting Fact"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleFetchFact(item.name);
+              }}
+            >
+              💡
+            </button>
+          </div>
+
+          {activeFactItem === item.name && facts[item.name] && (
+            <div className="fact-popup">
+              <p>{facts[item.name].text}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    ));
 
   return (
-    <div className="home-container">
-      {/* Hero Section */}
-      <header className="hero">
-        <div className="navbar">
-          <div className="logo">CoffeeHouse </div>
-          <nav>
-            <a href="#">Shop</a>
-            <a href="#">About</a>
-            <a href="#">Login</a>
-          </nav>
-        </div>
-        <div className="hero-text">
-          <h1>We serve the richest coffee in the city!</h1>
-          <button>Order Now</button>
-        </div>
-      </header>
+    <>
+      <div className="home-container">
+        <header className="hero">
+          <div className="navbar">
+            <div className="logo">CoffeeHouse</div>
+            <nav>
+              <a href="#">About</a>
+              <Link to="/login">Login</Link>
+            </nav>
+          </div>
+          <div className="hero-text">
+            <h1>We serve the richest coffee in the city!</h1>
+          </div>
+          {currentBarista && (
+            <div className="barista-profile">👤 {currentBarista.name}</div>
+          )}
+        </header>
 
-      {/* Icons Section */}
-      <section className="icons">
-        <div className="icon">☕ Hot Coffee</div>
-        <div className="icon">🧊 Cold Drinks</div>
-        <div className="icon">🍵 Cup Coffee</div>
-        <div className="icon">🍰 Desserts</div>
-      </section>
+        <section className="icons">
+          <div className="icon">☕ Hot Coffee</div>
+          <div className="icon">🧊 Cold Drinks</div>
+          <div className="icon">🍵 Tea Cup</div>
+          <div className="icon">🍰 Desserts</div>
+        </section>
 
-      {/* Coffee Section */}
-      <section className="section">
-        <h2>Our Special Coffee</h2>
-        <div className="product-list">
-          {coffeeProducts.map((item, i) => (
-            <div className="product-card" key={i}>
-              <img src={item.image} alt={item.name} />
-              <h3>{item.name}</h3>
-              <p>{item.description}</p>
-              <div className="product-footer">
-                <span>{item.price}</span>
-                <button>Add</button>
-              </div>
-            </div>
-          ))}
+        <section className="section">
+          <h2>Hot Coffee</h2>
+          <div className="product-list">
+            {renderItems(categorizedItems.hot)}
+          </div>
+        </section>
+
+        <section className="section">
+          <h2>Cold Drinks</h2>
+          <div className="product-list">
+            {renderItems(categorizedItems.cold)}
+          </div>
+        </section>
+
+        <section className="section">
+          <h2>Snacks</h2>
+          <div className="product-list">
+            {renderItems(categorizedItems.snack)}
+          </div>
+        </section>
+
+        <div style={{ textAlign: "center", margin: "40px" }}>
+          <button
+            className="order-now-button"
+            onClick={() => setShowModal(true)}
+          >
+            Order Now ({Object.values(quantities).reduce((a, b) => a + b, 0)})
+          </button>
         </div>
-      </section>
 
-      {/* Dessert Section */}
-      <section className="section">
-        <h2>Our Special Desserts</h2>
-        <div className="product-list">
-          {dessertProducts.map((item, i) => (
-            <div className="product-card" key={i}>
-              <img src={item.image} alt={item.name} />
-              <h3>{item.name}</h3>
-              <p>{item.description}</p>
-              <div className="product-footer">
-                <span>{item.price}</span>
-                <button>Add</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+        {showModal && (
+          <OrderSummaryModal
+            orderList={menuItems.filter((i) => quantities[i.name] > 0)}
+            quantities={quantities}
+            onClose={() => setShowModal(false)}
+            onConfirm={async (paymentMethod) => {
+              try {
+                const order_info = menuItems
+                  .filter((item) => quantities[item.name] > 0)
+                  .map((item) => ({
+                    item_name: item.name,
+                    quantity: quantities[item.name],
+                  }));
 
-      {/* Testimonials */}
-      <section className="section testimonials">
-        <h2>Our Happy Customers</h2>
-        <div className="testimonial-list">
-          {testimonials.map((t, i) => (
-            <div className="testimonial-card" key={i}>
-              <img src={t.image} alt={t.name} />
-              <h4>{t.name}</h4>
-              <p className="role">{t.role}</p>
-              <p className="comment">"{t.comment}"</p>
-            </div>
-          ))}
-        </div>
-      </section>
+                const orderPayload = {
+                  barista_ssn: currentBarista?.ssn, // Replace dynamically if needed
+                  payment_method: paymentMethod,
+                  order_info,
+                };
 
-      {/* Newsletter */}
-      <section className="newsletter">
-        <h2>Join and get 15% Off</h2>
-        <p>Subscribe to our newsletter for discounts and updates.</p>
-        <div className="subscribe">
-          <input
-            type="email"
-            value={email}
-            placeholder="Enter your email"
-            onChange={(e) => setEmail(e.target.value)}
+                await placeOrder(orderPayload);
+                setQuantities({}); // Reset quantities after successful order
+                setShowModal(false);
+                toast.success("Order placed successfully!");
+              } catch (e) {
+                toast.error("Failed to place order. Please try again.");
+                console.error("Order failed", e);
+              }
+            }}
           />
-          <button>Subscribe</button>
-        </div>
-      </section>
+        )}
 
-      {/* Footer */}
-      <footer className="footer">
-        <div className="social-footer">
-          <ul className="social-icons">
-            <li>
-              <a
-                href="https://linkedin.com/"
-                className="linkedin"
-                target="_blank"
-              >
-                LinkedIn
-              </a>
-            </li>
-            <li>
-              <a href="https://github.com/" className="github" target="_blank">
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://instagram.com/"
-                className="instagram"
-                target="_blank"
-              >
-                Instagram
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://youtube.com/"
-                className="youtube"
-                target="_blank"
-              >
-                YouTube
-              </a>
-            </li>
-          </ul>
-        </div>
-      </footer>
-    </div>
+        <footer className="footer">
+          <div className="social-footer">
+            <ul className="social-icons">
+              <li>
+                <a href="https://linkedin.com/" target="_blank">
+                  LinkedIn
+                </a>
+              </li>
+              <li>
+                <a href="https://github.com/" target="_blank">
+                  GitHub
+                </a>
+              </li>
+              <li>
+                <a href="https://instagram.com/" target="_blank">
+                  Instagram
+                </a>
+              </li>
+              <li>
+                <a href="https://youtube.com/" target="_blank">
+                  YouTube
+                </a>
+              </li>
+            </ul>
+          </div>
+        </footer>
+      </div>
+    </>
   );
+}
+
+function capitalize(str) {
+  if (!str) return "";
+  return str.charAt(0).toUpperCase() + str.slice(1);
 }
