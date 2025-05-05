@@ -56,7 +56,7 @@ export async function fetchOrders() {
 export async function placeRefillOrder(order) {
     try {
         console.log("Placing refill order:", order); // Debugging line
-        const response = await fetch(`${BASE_URL}/refilupdate`, {
+        const response = await fetch(`${BASE_URL}/refill`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -115,6 +115,7 @@ export async function updateBarista(barista) {
 
 export async function deleteBarista(baristaId) {
     try {
+        console.log("Deleting barista with ID:", baristaId); // Debugging line
         const response = await fetch(`${BASE_URL}/baristas/${baristaId}`, {
             method: "DELETE",
         });
@@ -185,7 +186,7 @@ export async function fetchInventory() {
 export async function placeOrder(order) {
     try {
         console.log("Placing order:", order); // Debugging line
-        const response = await fetch(`${BASE_URL}/orders`, {
+        const response = await fetch(`${BASE_URL}/order`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
