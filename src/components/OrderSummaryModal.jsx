@@ -54,7 +54,8 @@ export default function OrderSummaryModal({
             onChange={(e) => setPaymentMethod(e.target.value)}
           >
             <option>Cash</option>
-            <option>Card</option>
+            <option>Credit Card</option>
+            <option>Debit Card</option>
           </select>
         </div>
 

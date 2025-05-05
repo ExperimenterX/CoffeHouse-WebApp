@@ -69,7 +69,6 @@ export default function Manage() {
       quantity,
     };
 
-    print("Refill payload:", payload); // Debugging line
     try {
       const result = await placeRefillOrder(payload); // use result for feedback/logs
       console.log(`Refill success:`, result); // optional
@@ -364,7 +363,10 @@ export default function Manage() {
                 </td>
                 <td>
                   <button
-                    onClick={() => handleRefillSubmit(item.name)} // ✅ CORRECT
+                    onClick={(e) => {
+                      e.preventDefault();
+                        handleRefillSubmit(item.name)
+                    } }//
                     className="refil-btn"
                   >
                     Place Refil

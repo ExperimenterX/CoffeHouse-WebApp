@@ -237,7 +237,7 @@ export default function Home() {
                   }));
 
                 const orderPayload = {
-                  barista_ssn: currentBarista?.ssn || "000-00-0000", // Replace dynamically if needed
+                  barista_ssn: currentBarista?.ssn, // Replace dynamically if needed
                   payment_method: paymentMethod,
                   order_info,
                 };
