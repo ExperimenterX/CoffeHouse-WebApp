@@ -224,3 +224,43 @@
   font-weight: bold;
   color:rgb(218, 173, 94);
 }
+
+/* Staff views */
+.content section { margin-bottom: 3rem; }
+.staff-user { float: right; font-size: 1rem; }
+.link-btn {
+  background: none;
+  border: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  margin-left: 12px;
+}
+.link-btn.dark { color: #a14a3a; }
+.stat-row { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+.stat {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 1rem 1.5rem;
+  min-width: 140px;
+}
+.stat span { display: block; font-size: 0.85rem; color: #777; }
+.stat strong { font-size: 1.4rem; color: #a14a3a; }
+.warning { color: #a15c00; }
+.credential-banner {
+  background: #fff4dc;
+  border: 1px solid #e0c080;
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 0 auto 2rem;
+  max-width: 600px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.credential-banner code { font-size: 1.1rem; }
+.inactive { opacity: 0.5; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 1rem; }
+.inline-form input, .inline-form select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+.centered-table button { margin: 2px; }
