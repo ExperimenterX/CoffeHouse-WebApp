@@ -199,16 +199,6 @@ body, html {
   align-items: center;
 }
 
-{{/* .product-footer button {
-  background-color: #a14a3a;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  padding: 6px 12px;
-  cursor: pointer;
-  transition: background 0.3s ease;
-} */}}
-
 .product-footer button:hover {
   background-color: #8e3c2e;
 }
@@ -388,3 +378,16 @@ body, html {
   justify-content: space-between;
   margin-top: 1rem;
 }
+
+.tags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.tags span { background: #fef0ed; color: #a14a3a; border-radius: 10px; padding: 2px 8px; font-size: 0.75rem; }
+.tags .sold-out { background: #eee; color: #666; }
+.diet-filter { display: block; text-align: center; padding: 1rem; background: #f0f0f0; }
+.ask-section { text-align: center; padding: 2rem; }
+.ask-section h2 { color: #a14a3a; }
+.ask-section form { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.ask-section input { width: min(420px, 100%); padding: 10px; border: 1px solid #aaa; border-radius: 20px; }
+.ask-answer { max-width: 600px; margin: 1rem auto; white-space: pre-wrap; }
+.order-tracker { background: #fff4dc; padding: 1rem; text-align: center; }
+.order-tracker button { margin-left: 12px; }
+.order-now-button:disabled { opacity: 0.5; cursor: default; }
